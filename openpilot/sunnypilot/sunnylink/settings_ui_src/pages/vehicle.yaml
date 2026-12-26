@@ -112,6 +112,16 @@ sections:
       equals: 1
     enablement:
     - $ref: '#/macros/bp_lateral_tuning'
+  - key: FordAngleAutoCalLock
+    widget: toggle
+    title: '[Lateral Tuning] Calibration Lock'
+    description: 'On (default): auto-calibration freezes once the factors have been stable for 5 minutes of driving. Off: it keeps adapting; turning it off on a locked car resumes from the saved evidence.'
+    visibility:
+    - type: param
+      key: FordPrefLateralControl
+      equals: 1
+    enablement:
+    - $ref: '#/macros/bp_lateral_tuning'
   - key: FordAngleSmoothing
     widget: toggle
     title: '[Lateral Tuning] Smooth Steering (Anti-Weave)'

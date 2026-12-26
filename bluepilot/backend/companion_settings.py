@@ -81,6 +81,9 @@ LIVE_DRIVING_KEYS = {
   "pc_blend_ratio_high_C_UI_curv", "pc_blend_ratio_low_C_UI_curv", "custom_path_offset_curv", "LC_PID_gain_UI_curv",
   "FordLowSpeedFactor_ang", "FordHighSpeedFactor_ang", "FordHighSpeedDampening_ang", "lane_change_factor_high_ang",
   "custom_path_offset_ang", "lane_centering_strength_ang",
+  # BluePilot (ford-angle-autocal): angle smoothing is per-frame tuning; the auto-calibration toggles are polled by the
+  # lateral library about once a second while it steers
+  "FordAngleSmoothing", "FordAngleSmoothStrength", "FordAngleAutoCal", "FordAngleAutoCalLock",
 }
 # Never changed while driving, whatever the schema says: a switch to another controller mid-drive
 # (disable_BP_long_UI, FordPrefLateralControl), driver monitoring, settings MADS reads only at start, the comma's own
