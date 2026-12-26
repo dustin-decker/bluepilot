@@ -3,7 +3,7 @@ name: BluePilot types
 on:
   pull_request:
   push:
-    branches: [bp-exp, bp-exp-autostop]
+    branches: [bp-exp]
   workflow_dispatch:
 
 permissions:
