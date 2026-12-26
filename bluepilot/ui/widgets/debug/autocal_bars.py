@@ -11,13 +11,13 @@ handful of rectangles per frame — cheap on the UI process.
 """
 import json
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 
 try:
-  import cereal.messaging as _messaging
+  import openpilot.cereal.messaging as _messaging
   _STATUS_SOCK = _messaging.sub_sock("controllerStateBP", conflate=True, timeout=0)
 except Exception:  # PC/dev hosts without cereal sockets: gauges stay hidden
   _messaging = None
@@ -39,13 +39,13 @@ _VERIFY_TOP = 0.9    # a step being checked maps into [_COLLECT_TOP, _VERIFY_TOP
 
 
 def poll_status() -> str | None:
-  """Newest bmsAngleAutoCalState string, or None when nothing new / no socket."""
+  """Newest angleAutoCalState string, or None when nothing new / no socket."""
   if _STATUS_SOCK is None:
     return None
   msg = _messaging.recv_one_or_none(_STATUS_SOCK)
   if msg is None:
     return None
-  return str(msg.controllerStateBP.bmsAngleAutoCalState)
+  return str(msg.controllerStateBP.angleAutoCalState)
 
 
 def band_fill(band_st: dict, was_full: bool) -> tuple[float, bool]:

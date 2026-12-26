@@ -1,68 +1,47 @@
-<!-- Please copy and paste the relevant template -->
+## What and why
 
-<!--- ***** Template: Fingerprint *****
+<!-- Explain the change and its purpose. Link the tracking issue with Closes #123 or Refs #123.
+     Search for related PRs and link relevant matches here. Explain the relationship and identify any prerequisite PRs.
+     For scheduled public work, assign the release milestone and BluePilot Development project to the issue and PR. -->
 
-**Car**
-Which car (make, model, year) this fingerprint is for
+Device impact:
+<!-- Fill in the line above with one value: C3X, C4, Both, or None. Use the scope of the actual device change. -->
 
-**Route**
-A route with the fingerprint
+## With the feature off
 
--->
+<!-- What changes for a user who leaves this off, or who doesn't have the car or device it is for.
+     Write "Nothing changes." if that is true. A change to what the car does is off by default unless it fixes
+     existing behavior. -->
 
-<!--- ***** Template: Car Bugfix *****
+## How it was tested
 
-**Description**
+<!-- Driving changes: the car, the device, the route, and what the logs show. Say what was and wasn't driven.
+     UI or device changes: report the outcome for every device listed in Device impact.
+     Include the vehicle and network conditions when they affect the outcome.
+     Delete what doesn't apply. -->
 
-A description of the bug and the fix. Also link the issue if it exists. 
+## Release note
 
-**Verification**
+<!-- For a user-facing change: one short line for owners, as it would read in the Recent Changes dialog
+     (docs/RELEASING.md#bluepilot-changelog-format). Add |C3X or |C4 for a one-device note. Delete otherwise. -->
 
-Explain how you tested this bug fix. 
+## Screenshots
 
-**Route**
+<!-- For UI changes; delete otherwise. Screenshots here are public: no VIN, home location, map near your home,
+     license plates, Wi-Fi names or keys. -->
 
-Route: [a route with the bug fix]
+## AI disclosure
 
+<!-- Which AI tools helped, if any, and with what (docs/AI_POLICY.md). Commits carry an `Assisted-by:` line. -->
 
--->
+## Validation
 
-<!--- ***** Template: Bugfix *****
+<!-- CI updates the standard boxes below. Add and tick any device or drive checks after you run them. -->
 
-**Description**
-
-A description of the bug and the fix. Also link the issue if it exists. 
-
-**Verification**
-
-Explain how you tested this bug fix. 
-
-
--->
-
-<!--- ***** Template: Car Port *****
-
-**Checklist**
-
-- [ ] added entry to CAR in selfdrive/car/*/values.py and ran `selfdrive/car/docs.py` to generate new docs
-- [ ] test route added to [routes.py](https://github.com/commaai/openpilot/blob/master/selfdrive/car/tests/routes.py)
-- [ ] route with openpilot:
-- [ ] route with stock system:
-- [ ] car harness used (if comma doesn't sell it, put N/A):
-
-
--->
-
-<!--- ***** Template: Refactor *****
-
-**Description**
-
-A description of the refactor, including the goals it accomplishes. 
-
-**Verification**
-
-Explain how you tested the refactor for regressions. 
-
-
--->
-
+- [ ] build release
+- [ ] static analysis
+- [ ] unit tests
+- [ ] process replay
+- [ ] install smoke
+- [ ] bluepilot-hooks
+- [ ] PR metadata
