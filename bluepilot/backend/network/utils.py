@@ -1,38 +1,4 @@
-#!/usr/bin/env python3
-"""
-BluePilot Backend Network Utilities
-Network interface detection and connection type management
-"""
-
-import logging
-
-from bluepilot.backend.utils.params_fallback import get_params_with_defaults
-
-logger = logging.getLogger(__name__)
-
-params = get_params_with_defaults({
-    "IsOnroad": True,
-    "BPPortalPort": "8088",
-    "EnableWebRoutesServer": True,
-})
-
-
-def is_onroad() -> bool:
-    """Check if vehicle is currently driving"""
-    try:
-        state = params.get("IsOnroad")
-        return not (state is False or state in (b"0", "0", "False"))
-    except Exception:
-        logger.exception("Cannot read driving state; treating the vehicle as onroad")
-        return True
-
-
-def should_server_run():
-    """Check if server should be running (always runs when enabled, rate-limited onroad)"""
-    try:
-        return params.get_bool("EnableWebRoutesServer")
-    except:
-        return True  # Default to running if we can't check
+"""The comma's Wi-Fi address, for the Companion's shared-Wi-Fi transfers and status."""
 
 
 def get_wifi_ip():
@@ -57,49 +23,42 @@ def get_wifi_ip():
                 if 'inet ' in line:
                     ip = line.strip().split()[1].split('/')[0]
                     return ip
-        except:
+        except (OSError, subprocess.SubprocessError, IndexError):
             pass
     return None
 
 
-def get_all_wifi_ips():
-    """Get all WiFi interface IP addresses (for hotspot support)"""
-    ips = []
+def saved_wifi_networks(timeout=2.0):
+    """The SSIDs of the Wi-Fi networks NetworkManager has saved, sorted, leaving out the comma's own hotspot.
+
+    These are the networks the comma's preferred network picker offers (WifiFavoriteSSID). An empty list when
+    NetworkManager can't be reached, as on a PC."""
     try:
-        import netifaces
-        for iface in netifaces.interfaces():
-            # Include wlan interfaces only (not cellular)
-            if iface.startswith('wlan'):
-                addrs = netifaces.ifaddresses(iface)
-                if netifaces.AF_INET in addrs:
-                    for addr in addrs[netifaces.AF_INET]:
-                        ip = addr.get('addr')
-                        if ip and not ip.startswith('127.'):
-                            ips.append((iface, ip))
+        from jeepney import DBusAddress, new_method_call
+        from jeepney.io.blocking import open_dbus_connection
+        from jeepney.low_level import MessageType
+
+        from openpilot.system.ui.lib.networkmanager import NM, NM_CONNECTION_IFACE, NM_SETTINGS_IFACE, NM_SETTINGS_PATH
     except ImportError:
-        # Fallback: just get wlan0
-        wifi_ip = get_wifi_ip()
-        if wifi_ip:
-            ips.append(('wlan0', wifi_ip))
-    return ips
-
-
-def get_connection_type():
-    """Determine current network connection type"""
+        return []
+    ssids = set()
     try:
-        import subprocess
-        # Check which interface is being used for default route
-        result = subprocess.run(['ip', 'route', 'get', '8.8.8.8'],
-                                capture_output=True, text=True, timeout=2)
-        output = result.stdout.lower()
-
-        if 'wlan' in output:
-            return 'wifi'
-        elif 'rmnet' in output or 'ccmni' in output:
-            return 'cellular'
-        elif 'eth' in output:
-            return 'ethernet'
-        else:
-            return 'unknown'
-    except:
-        return 'unknown'
+        with open_dbus_connection(bus="SYSTEM") as connection:
+            settings = DBusAddress(NM_SETTINGS_PATH, bus_name=NM, interface=NM_SETTINGS_IFACE)
+            reply = connection.send_and_get_reply(new_method_call(settings, "ListConnections"), timeout=timeout)
+            if reply.header.message_type == MessageType.error:
+                return []
+            for path in reply.body[0]:
+                address = DBusAddress(path, bus_name=NM, interface=NM_CONNECTION_IFACE)
+                reply = connection.send_and_get_reply(new_method_call(address, "GetSettings"), timeout=timeout)
+                if reply.header.message_type == MessageType.error:
+                    continue
+                wireless = dict(reply.body[0]).get("802-11-wireless")
+                if not wireless or wireless.get("mode", ("s", ""))[1] == "ap":
+                    continue
+                ssid = bytes(wireless.get("ssid", ("ay", b""))[1]).decode("utf-8", "replace")
+                if ssid:
+                    ssids.add(ssid)
+    except (OSError, TimeoutError, ValueError, KeyError, TypeError, IndexError):
+        return []
+    return sorted(ssids, key=str.casefold)

@@ -1,28 +1,59 @@
 # bp-exp integration and validation
 
-## Current branch: Original angle controller restored (2026-09-07)
+## Current branch: re-implemented on the 7.1 lateral library — not yet vehicle-validated
+
+bp-exp now merges BluePilot `bp-dev` 7.1, whose Ford lateral control lives in the
+`bluepilot-lateral` library inside `opendbc_repo`. The 6.x controller below no longer
+exists, so its lateral features were **re-implemented** on the 7.1 classic angle
+controller rather than merged:
+
+- AutoCal (the `ford-angle-autocal` estimator and lifecycle), anti-weave smoothing, and the
+  PR #194 takeover guards (press/release debounce, symmetric lane-positioning trim budget,
+  real-curve stall floor). The #194 pinion-tolerance widening is not carried: the 7.1
+  pinion source keeps upstream's 0.002 in both modes.
+- Runtime angle telemetry and the bounded AutoCal event history in `controllerStateBP`
+  (`angleTuningValid` … `angleAutoCalEvents`).
+
+Ported, not re-implemented: the live-delay indicator (`BPShowLiveDelayIndicator`, reading
+7.1's `lateralDelay`), the separate camera/steering calibration resets, the developer-panel
+clearance for the AutoCal gauges, the analysis tooling in `bluepilot/tools/`, the typing
+gate, and the agent tooling. The hidden-row layout fix is already upstream (#586).
+
+All new behavior stays behind the existing toggles and params, and falls back to stock
+steering when calibration is missing or invalid. Checks so far are unit tests, type checks
+and lint on a desktop host. **No drive, device install or route replay of the 7.1
+re-implementation has been made**; the historical results below describe the removed 6.x
+controller and do not validate it. Run `autocal:replay` on local routes and drive it
+attended before relying on these features.
+
+## Historical record (6.x controller, before the 7.1 re-implementation)
+
+Kept as evidence, including failed results. Paths and commands are as they were on the
+6.x layout (for example `tools/route_inventory.py` is now `bluepilot/tools/route_inventory.py`).
+
+### 6.x branch: Original angle controller restored (2026-09-07)
 
 Restored the original angle strategy, gain schedule, estimator, and their tests. The experimental retune and dependent adaptations are absent from the branch. Model/parser updates, PR #194 takeover guards, AutoCal/smoothing, and gauge layout fixes are retained. Version-2 retune evidence and locks are not restored by this version-1 estimator. Factor values require independent retuning; historical results below describe the removed configuration and are not validation of the current controller.
 
-## Independent calibration resets — September 7, 2026
+### Independent calibration resets — September 7, 2026
 
 Camera reset actions on TICI, MICI, and the model-selection prompt preserve steering learning. Separate offroad, confirmed delay/torque resets warn about relearning time. The Device button previously discarded steering delay; resetting the camera there after a model change now preserves that time-consuming estimate. The model-selection prompt already preserved delay and now also preserves learned torque.
 
 Local checks: 10 reset/progress tests, 48 translation checks, and 16 native widget screenshot comparisons pass. Tests use isolated parameters; no actual device calibration is reset. The web portal's panel directory is absent on this branch and the device returns an empty panel list, so it exposes no corresponding reset action.
 
-## Collapsed settings row layout — September 7, 2026
+### Collapsed settings row layout — September 7, 2026
 
 Reproduced overlapping lateral controls after opening descriptions and reopening the menu: hidden rows cached a height of zero. ListItem now retains its intrinsic height; Scroller still excludes hidden rows. Stock and SunnyPilot row variants have lifecycle regressions, and native component snapshots cover opening and reopening nested lateral sections. These checks reproduce the overlap; they do not establish that every possible rendering issue is resolved.
 
-## Branch typing and recorder overhead — September 8, 2026
+### Branch typing and recorder overhead — September 8, 2026
 
 Added/modified Python functions are checked against the `bp-dev-models` shared base, with a clean strict subset and native Params API regression probes. Dynamic Cereal/JSON/UI boundaries remain explicit; this is not a claim that inherited Python is globally strict. Native process import tests catch annotations that cannot be evaluated by Cap'n Proto at runtime.
 
-## Historical validation before removal
+### Historical validation before removal
 
 Experimental branch on Dustin's fork; checked 2026-09-06. This is not a driving-safety certification.
 
-## Attribution and integration
+### Attribution and integration
 
 - Starts from `bp-dev-models` (`6367931ece`): staging model catalog, tinygrad alignment and resilient downloads.
 - Merges `ford-angle-autocal` (`8907ca96a7`), preserving ghbarker's original autocal/smoothing commits and Dustin's enlarged gauges.
@@ -32,7 +63,7 @@ Experimental branch on Dustin's fork; checked 2026-09-06. This is not a driving-
 
 Original commits are retained through merges. Integration fixes are separate commits. Optional angle smoothing remains layered on the new baseline; the inherited separate prediction/entry horizons and reset paths are retained.
 
-## Autocal adaptation
+### Autocal adaptation
 
 The production command carries its actual total gain, fixed low-curve contribution, adjustable blend and issue-time speed through delay and apex matching. The estimator fits only the adjustable branch:
 
@@ -42,7 +73,7 @@ Normal equations retain `blend²` noise weighting. Admission-duration thresholds
 
 Saved v1 evidence and locks are rejected. Existing factor settings are **not automatically converted**: the historical retune changes both the bases and the speed/curvature schedules, so no two-factor conversion preserves the old response everywhere. Previously calibrated settings must not be assumed calibrated under this retune. The deployment device had no saved autocal state and autocal was not enabled; its manual factors (1.0/1.1) were left untouched. A policy for migrating other installations' v1 factors remains a user decision.
 
-## Checks
+### Checks
 
 - Ruff: all Python files changed relative to `bp-dev` pass.
 - Local CPU suite: 197 tests and seven subtests pass, with an external params/messaging shim.
@@ -64,7 +95,7 @@ PYTHONPATH=/data/openpilot /usr/local/venv/bin/python \
 
 The harness reuses the test controller and in-memory Params. Recorded vehicle response belongs to the old controller, so counterfactual admissions are **not calibration estimates**. Synthetic closed-loop tests are simplified plants, not proof of stability on the real vehicle. Historical route replay cannot establish the retuned controller's physical closed-loop behavior.
 
-## Selecting local routes and inspecting admission
+### Selecting local routes and inspecting admission
 
 `tools/route_inventory.py` reads local qlogs (rlog fallback) and emits JSONL. It uses
 recorded wall clocks and an explicit timezone, not filenames or modification times:
@@ -130,7 +161,7 @@ inventory tests pass (200 tests and seven subtests, external params/messaging sh
 The three-route inventory completed on-device without read errors. The four full-log
 runs above cover 10,402 distinct frames, plus 4,324 repeated at maximum smoothing.
 
-## Adversarial review
+### Adversarial review
 
 Claude Fable 5.1 reviewed the integration and specifically the autocal adaptation, followed by a second mathematical review. It read the working tree; its Bash permission was denied, so it did not independently inspect Git diffs or run tests.
 
@@ -138,7 +169,7 @@ Addressed findings: diagnostic-panel overlap; nonexistent Small Signal Factor do
 
 Remaining limitations: fixed-branch modeling errors can bias fitted anchors; low-authority observations remain noisier; limiter exclusion censors evidence; existing telemetry/menu parity gaps were not expanded into a schema redesign. Do not interpret passing replay/tests as approval for unattended calibration or vehicle operation.
 
-## Four staging fixes — September 6, 2026
+### Four staging fixes — September 6, 2026
 
 Imported individually with original author attribution from the source history of
 sunnypilot staging `40d6afd30042e9a1bb452f42d3b6e67ecd00c98f`
@@ -165,7 +196,7 @@ Validation of code tip `52dd687b14`:
 - Broader Mac checks were limited by missing native VisionIPC in the shim and Git LFS sound pointers (36 passed, 5 asset failures when excluding the uncollectable onroad module). Host SCons configuration was blocked by the uninitialized rednose tool module. These are not reported as passes.
 - `git diff --check`: passed. Device remained offroad; spinner image modification preserved. No reboot, UI restart, live calibration change, CAN publishing, or on-road validation was performed. Running UI processes need their normal restart to load the new Python code.
 
-## Unified parser and source-layout verification — September 6, 2026
+### Unified parser and source-layout verification — September 6, 2026
 
 Parser-only port of James Vecellio-Grant's [sunnypilot #1993](https://github.com/sunnypilot/sunnypilot/pull/1993),
 source `6135084c941d4d947dd90c78326a557c3c857f89`. GPU/compiler changes are excluded.
@@ -208,6 +239,6 @@ at the user's request while stationary/disengaged; live controller telemetry sho
 `collect`, zero samples, no error, and unchanged manual factors 1.0/1.1. Camera
 calibration at 0% is a separate issue and is not fixed by enabling Ford autocal.
 
-### Removal validation
+#### Removal validation
 
 The restored AutoCal/lateral/replay CPU suite passes: 105 tests and seven subtests (2026-09-07). The local run uses the existing external messaging shim because this checkout lacks native msgq; device validation is recorded separately. The angle strategy, gain constants, and estimator match the pre-PR integration exactly; the lifecycle additionally rejects retune-version locks.

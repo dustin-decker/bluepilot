@@ -1,5 +1,10 @@
 # Ford Angle-Mode Anti-Weave Smoothing — User Guide
 
+> **Status on this branch:** this feature was re-implemented on BluePilot 7.1's lateral controller
+> (the `bluepilot-lateral` library's classic angle mode, `classic/lateral_angle_ext.py`) during the
+> 7.1 port. It is covered by unit tests and simulation, but it is **not yet vehicle-validated**.
+> With the toggle off, or with missing or unreadable calibration, angle mode steers exactly as stock 7.1.
+
 BluePilot can damp the slow left-right "rhythmic centering" weave some Fords show in
 angle mode on straight roads — with a strength dial you control, and a guarantee that
 the neutral setting is exactly stock steering.
@@ -102,7 +107,7 @@ much smoothing you still want.
 ## For the curious
 
 The smoothing math lives in one pure, unit-tested module
-(`opendbc/sunnypilot/car/ford/angle_smoothing.py`) with five elements: a hysteresis on
+(`opendbc/bluepilot_lateral/classic/angle_smoothing.py` in the opendbc submodule) with five elements: a hysteresis on
 the curve-entry decision, a low-pass on the model's predicted curvature, a slew on the
 exit blend, an asymmetric filter on the gain schedule (the primary fix — fast attack,
 strength-scaled release), and a one-LSB hold on the outgoing wire value. The measurement

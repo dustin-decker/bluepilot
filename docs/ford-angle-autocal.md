@@ -1,5 +1,10 @@
 # Ford Angle-Mode Auto-Calibration — User Guide
 
+> **Status on this branch:** this feature was re-implemented on BluePilot 7.1's lateral controller
+> (the `bluepilot-lateral` library's classic angle mode, `classic/lateral_angle_ext.py`) during the
+> 7.1 port. It is covered by unit tests and simulation, but it is **not yet vehicle-validated**.
+> With the toggle off, or with missing or unreadable calibration, angle mode steers exactly as stock 7.1.
+
 BluePilot can tune your car's two angle-mode adjustment factors for you, while you
 drive, using exactly the comparison you'd do by hand — and stop when it's done.
 
@@ -26,7 +31,7 @@ eyeball. When there's nothing left to adjust, it **locks** and stops touching an
 
 ## Requirements
 
-- A Ford running BluePilot with **Lateral Control set to Angle** (the toggle is greyed
+- A Ford running BluePilot with **Lateral Control set to Angle** (the toggle is grayed
   out in curvature mode).
 - Nothing else. It's **off by default** and changes nothing until you turn it on.
 

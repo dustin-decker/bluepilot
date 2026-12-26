@@ -14,7 +14,7 @@ import sys
 import time
 from unittest.mock import MagicMock
 
-import pyray as rl
+import raylib_nb as rl
 
 # --- 1. Stub cereal SubMaster so ui_state.update() doesn't hang on services
 import cereal.messaging as messaging
@@ -203,13 +203,6 @@ def main():
   gui_app.push_widget(BPInputDialog("enter APN...", "comma.ai", minimum_length=0))
   _capture("22-dialog-input", frames=20)
   gui_app.pop_widget()
-
-  # ---- BP QR dialog ----
-  from openpilot.selfdrive.ui.bp.mici.widgets.web_server_qr_dialog_bp import BPWebServerQRDialog
-  gui_app.push_widget(BPWebServerQRDialog(back_callback=gui_app.pop_widget))
-  _capture("23-dialog-qr", frames=30)
-  if gui_app._nav_stack[-1].__class__.__name__ == "BPWebServerQRDialog":
-    gui_app.pop_widget()
 
   # Cycle the lower-right complication through each option so the multi-toggle
   # captures show the longest text path through the auto-shrink logic.

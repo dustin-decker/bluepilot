@@ -1,3 +1,6 @@
+# BluePilot (bp-exp): developer tasks for this branch's agent rules, device helpers and AutoCal analysis tooling.
+# Mise pins Node and Ruler for the agent tooling only; Python, uv and the device build stay as the repository sets
+# them up (tools/op.sh). See docs/agent-tooling.md and docs/analysis-tooling.md.
 [tools]
 uv = "0.12.4"
 node = "22.23.2"
@@ -13,74 +16,66 @@ run = "ruler apply --local-only --dry-run"
 
 [tasks."device:check"]
 description = "Read device revision, local changes, process health and disk space"
-run = "python3 tools/device.py check"
+run = "python3 bluepilot/tools/device.py check"
 
 [tasks."device:build"]
 description = "Build current device tree offroad; never pull, reset or reboot"
-run = "python3 tools/device.py build"
+run = "python3 bluepilot/tools/device.py build"
 
 [tasks."device:logs"]
 description = "Read recent device logs (safe while onroad)"
-run = "python3 tools/device.py logs"
-
-[tasks."ui:screenshots"]
-description = "Compare host-rendered TICI/MICI component screenshots"
-env.BP_UI_SCREENSHOTS = "1"
-run = "uv run python -m pytest -q -o addopts='' selfdrive/ui/bp/tests/test_ui_screenshots.py"
-
-[tasks."ui:screenshots:update"]
-description = "Explicitly regenerate visual baselines; review every changed PNG"
-env.BP_UI_SCREENSHOTS = "1"
-env.BP_UI_UPDATE = "1"
-run = "uv run python -m pytest -q -o addopts='' selfdrive/ui/bp/tests/test_ui_screenshots.py"
+run = "python3 bluepilot/tools/device.py logs"
 
 [tasks."tooling:setup"]
-description = "Install analysis/test dependencies and native messaging modules"
+description = "Install the Python environment, submodules and LFS assets, then build the native modules"
 run = """
-git submodule update --init --recursive
-uv sync --frozen --extra testing --extra dev
+tools/op.sh setup
 mise run tooling:build
 """
 
 [tasks."tooling:build"]
-description = "Build native modules required by log analysis and process replay"
-run = "uv run scons --minimal -j${BP_BUILD_JOBS:-4} common/params_pyx.so msgq_repo/msgq/ipc_pyx.so msgq_repo/msgq/visionipc/visionipc_pyx.so"
+description = "Build the native modules log analysis and process replay load (params, msgq)"
+run = "uv run scons -u -j${BP_BUILD_JOBS:-4}"
 
 [tasks."tooling:check"]
-description = "Check native imports and offline tooling"
+description = "Check native imports and the offline tooling"
 run = """
-uv run python -c 'import msgq.ipc_pyx, openpilot.common.params_pyx; from openpilot.selfdrive.test.process_replay.process_replay import get_process_config; print(get_process_config("card").proc_name)'
-uv run python -m pytest -q -o addopts='' tools/tests/test_device.py tools/tests/test_autocal_analysis.py opendbc_repo/opendbc/sunnypilot/car/ford/tests/test_replay_quality_limits.py bluepilot/selfdrive/car/tests/test_angle_route_telemetry.py selfdrive/ui/bp/tests/test_calibration_reset.py selfdrive/ui/bp/tests/test_section_layout.py
+uv run python -c 'import openpilot.common.params, msgq; from openpilot.selfdrive.test.process_replay.process_replay import get_process_config; print(get_process_config("card").proc_name)'
+uv run python tools/test_runner.py bluepilot/tools openpilot/selfdrive/ui/bp/tests/test_calibration_reset.py bluepilot/selfdrive/car/tests/test_bp_card_publisher.py
 """
 
 [tasks."autocal:extract"]
 description = "Extract chronological rlogs into a portable scalar cache (--help for arguments)"
-run = "uv run python tools/autocal_analysis.py extract"
+run = "uv run python bluepilot/tools/autocal_analysis.py extract"
 
 [tasks."autocal:diagnose"]
 description = "Find oscillation episodes and clean response windows"
-run = "uv run --extra dev python tools/autocal_analysis.py diagnose"
+run = "uv run python bluepilot/tools/autocal_analysis.py diagnose"
 
 [tasks."autocal:confidence"]
 description = "Bootstrap whole evidence runs and compare held-out routes"
-run = "uv run python tools/autocal_validation.py confidence"
+run = "uv run python bluepilot/tools/autocal_validation.py confidence"
 
 [tasks."autocal:identify"]
 description = "Fit and validate a steering-response model on held-out routes"
-run = "uv run python tools/autocal_validation.py identify"
+run = "uv run python bluepilot/tools/autocal_validation.py identify"
 
 [tasks."autocal:replay"]
+description = "Counterfactual replay of the angle strategy with the calibration armed, on local rlogs"
+run = "uv run python bluepilot/tools/replay_angle_autocal.py"
+
+[tasks."autocal:process-replay"]
 description = "Replay the native Ford card process offline (Linux devcontainer recommended)"
-run = "uv run --extra testing python tools/ford_process_replay.py"
+run = "uv run python bluepilot/tools/ford_process_replay.py"
 
 [tasks."autocal:simulate"]
-description = "Run diagnostic angle-strategy feedback simulation; never choose live settings"
-run = "uv run --extra testing python tools/autocal_simulate.py"
+description = "Run the diagnostic angle-strategy feedback simulation; never choose live settings"
+run = "uv run python bluepilot/tools/autocal_simulate.py"
 
 [tasks."types:check"]
-description = "Run strict typed modules and the diff-scoped branch type gate"
-run = "uvx --from mypy==2.3.1 mypy --config-file mypy.ini && uv run python tools/check_branch_types.py"
+description = "Run the strictly typed modules and the diff-scoped branch type gate"
+run = "uvx --from mypy==2.3.1 mypy --config-file mypy.ini && uvx --from mypy==2.3.1 python bluepilot/tools/check_branch_types.py"
 
 [tasks."types:test"]
-description = "Prove the type gate rejects the API mistakes behind the engagement crashes"
-run = "uvx --from mypy==2.3.1 python tools/check_type_regressions.py"
+description = "Prove the type gate rejects the API mistakes behind past engagement crashes"
+run = "uvx --from mypy==2.3.1 python bluepilot/tools/check_type_regressions.py"

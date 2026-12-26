@@ -3,7 +3,7 @@ name: BluePilot types
 on:
   pull_request:
   push:
-    branches: [bp-exp, bp-dev-models]
+    branches: [bp-exp, bp-exp-autostop]
   workflow_dispatch:
 
 permissions:
@@ -22,5 +22,5 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install mypy==2.3.1
       - run: python -m mypy --config-file mypy.ini
-      - run: python tools/check_type_regressions.py
-      - run: python tools/check_branch_types.py
+      - run: python bluepilot/tools/check_type_regressions.py
+      - run: python bluepilot/tools/check_branch_types.py

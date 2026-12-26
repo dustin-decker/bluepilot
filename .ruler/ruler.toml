@@ -1,4 +1,6 @@
-default_agents = ["codex", "claude", "opencode", "cursor", "pi"]
+# BluePilot (bp-exp): agent rules and skills from one source (mise run agents:generate). Claude reads AGENTS.md through
+# the CLAUDE.md link, so the claude target writes only its skills; see docs/agent-tooling.md.
+default_agents = ["codex", "opencode", "cursor", "pi"]
 nested = false
 
 [mcp]
